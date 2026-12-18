@@ -135,11 +135,9 @@ export default function AssignmentForm({ open, onClose, assignment }: Props) {
       open={open}
       onCancel={handleClose}
       footer={null}
+      height={200}
       width={650}
       destroyOnHidden
-      styles={{
-        body: { paddingTop: 20 },
-      }}
     >
       <Form
         form={form}
@@ -152,7 +150,7 @@ export default function AssignmentForm({ open, onClose, assignment }: Props) {
           name="title"
           rules={[{ required: true, message: "Enter assignment title." }]}
         >
-          <Input size="large" placeholder="e.g. Java Programming Assignment" />
+          <Input size="medium" placeholder="e.g. Java Programming Assignment" />
         </Form.Item>
 
         <Form.Item
@@ -161,7 +159,7 @@ export default function AssignmentForm({ open, onClose, assignment }: Props) {
           rules={[{ required: true, message: "Enter assignment description." }]}
         >
           <TextArea
-            rows={4}
+            rows={2}
             placeholder="Describe the assignment requirements..."
             maxLength={1000}
             showCount
@@ -176,7 +174,7 @@ export default function AssignmentForm({ open, onClose, assignment }: Props) {
             { type: "url", message: "Enter a valid URL." },
           ]}
         >
-          <Input size="large" placeholder="https://drive.google.com/..." />
+          <Input size="medium" placeholder="https://drive.google.com/..." />
         </Form.Item>
 
         <Form.Item
@@ -186,7 +184,7 @@ export default function AssignmentForm({ open, onClose, assignment }: Props) {
         >
           <DatePicker
             className="w-full"
-            size="large"
+            size="medium"
             format="DD MMM YYYY"
             disabledDate={(date) =>
               !assignment && date.isBefore(dayjs(), "day")
@@ -202,7 +200,7 @@ export default function AssignmentForm({ open, onClose, assignment }: Props) {
           rules={[{ required: true }]}
         >
           <Select
-            size="large"
+            size="medium"
             options={[
               { label: "All Students", value: "ALL" },
               { label: "Selected Students", value: "SELECTED" },
@@ -223,7 +221,7 @@ export default function AssignmentForm({ open, onClose, assignment }: Props) {
           >
             <Select
               mode="multiple"
-              size="large"
+              size="medium"
               showSearch
               allowClear
               placeholder="Search and select students"
@@ -239,11 +237,11 @@ export default function AssignmentForm({ open, onClose, assignment }: Props) {
         )}
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4">
-          <Button size="large" onClick={handleClose}>
+          <Button size="medium" onClick={handleClose}>
             Cancel
           </Button>
 
-          <Button type="primary" size="large" htmlType="submit">
+          <Button type="primary" size="medium" htmlType="submit">
             {assignment ? "Save Changes" : "Create Assignment"}
           </Button>
         </div>

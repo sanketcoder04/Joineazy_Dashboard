@@ -96,7 +96,7 @@ export default function Students() {
   return (
     <div className="space-y-6">
       <div className="pt-3">
-        <Title level={2}>Students</Title>
+        <Title level={2}>Student Details</Title>
         <Text type="secondary">All registered students</Text>
       </div>
 
