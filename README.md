@@ -1,75 +1,78 @@
-# React + TypeScript + Vite
+# Joineazy Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A role-based assignment dashboard for administrators and students, built with React, TypeScript, and Vite.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### Requirements
 
-## React Compiler
+- Node.js and npm
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Install and run
 
-## Expanding the ESLint configuration
+From the project directory:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Vite prints the local development URL after the server starts.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Other commands
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run build    # Type-check and create a production build in dist/
+npm run preview  # Serve the production build locally
+npm run lint     # Run ESLint
 ```
+
+### Demo accounts
+
+The app initializes local demo data on first launch. Log in using one of these email addresses; no password is currently required:
+
+- Admin: `admin1@gmail.com`, `admin2@gmail.com`
+- Student: `student1@gmail.com` through `student5@gmail.com`
+
+The app stores users, assignments, submissions, and the current user in browser local storage.
+
+## Folder structure
+
+```text
+src/
+├── assets/                 # Static images and icons
+├── components/
+│   ├── assignments/        # Assignment forms, tables, and submission dialog
+│   ├── common/             # Shared dashboard UI components
+│   └── layout/             # Dashboard shell, header, and sidebar
+├── config/                 # Ant Design theme configuration
+├── context/                # Shared application state and provider
+├── data/                   # Seed/demo data
+├── hooks/                  # Shared React hooks
+├── pages/
+│   ├── Admin/              # Admin dashboard, assignments, and students
+│   ├── Login/              # Email-based demo login
+│   └── Student/            # Student dashboard and assignments
+├── routes/                 # Role-based route guard
+├── services/               # Local storage persistence
+├── types/                  # User, assignment, and submission types
+└── utils/                  # Assignment and progress helpers
+```
+
+## Component architecture
+
+- **Application bootstrap:** `src/main.tsx` sets up the Ant Design theme, browser router, and application provider.
+- **Routing:** `src/App.tsx` declares routes. `src/routes/AppRoutes.tsx` protects authenticated routes and restricts admin and student sections by role.
+- **Shared state:** `src/context/AppProvider.tsx` exposes users, assignments, submissions, and application actions through `useApp`.
+- **Persistence:** `src/services/storage.service.ts` initializes seeded data and reads/writes app data in local storage.
+- **Pages:** Admin pages manage assignments, view completion, and list students. Student pages show progress and assignments. The login page looks up a registered user by email and redirects according to role.
+- **Reusable UI:** `src/components/` contains the dashboard layout and shared assignment and statistic components.
+
+## Key design decisions
+
+- **Role-based experience:** Admin and student screens are separate, with route guards enforcing the role boundary.
+- **Local demo persistence:** Local storage keeps changes between browser sessions without requiring a backend.
+- **Typed domain models:** TypeScript types define users, assignments, and submissions to keep page and state contracts consistent.
+- **Ant Design with utility styling:** Ant Design provides forms, tables, and layout primitives; Tailwind utilities and `src/index.css` provide app-specific styling.
+- **Data visualizations:** Recharts is used for assignment completion summaries.
+- **Demo authentication only:** Email matching identifies a seeded account but is not secure authentication. A production deployment should use a backend identity provider and proper credential/session handling.
