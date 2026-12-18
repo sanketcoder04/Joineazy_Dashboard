@@ -1,32 +1,35 @@
-import { useState } from "react";
 import {
   Button,
   Card,
-  Select,
+  Form,
+  Input,
   Typography,
   message,
 } from "antd";
+import { LogIn } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../../hooks/useApp";
 
 const { Title, Text } = Typography;
 
+interface LoginFormValues {
+  email: string;
+}
+
 export default function LoginPage() {
   const { users, login } = useApp();
   const navigate = useNavigate();
-  const [selectedUser, setSelectedUser] = useState<string>();
 
-  const handleLogin = () => {
-    if (!selectedUser) {
-      message.warning("Please select an account");
-      return;
-    }
-
+  const handleLogin = ({ email }: LoginFormValues) => {
     const user = users.find(
-      (item) => item.id === selectedUser
+      (item) =>
+        item.email.trim().toLowerCase() === email.trim().toLowerCase()
     );
 
-    if (!user) return;
+    if (!user) {
+      message.error("No account found with this email address");
+      return;
+    }
 
     login(user.id);
 
@@ -51,37 +54,37 @@ export default function LoginPage() {
 
         <Title level={4}>Welcome back!</Title>
 
-        <Text type="secondary">
-          Select an account to continue.
-        </Text>
-
-        <Select
-          className="w-full mt-5 mb-5"
-          size="large"
-          placeholder="Select your account"
-          value={selectedUser}
-          onChange={setSelectedUser}
-          options={users.map((user) => ({
-            value: user.id,
-            label: `${user.name} (${user.role})`,
-          }))}
-        />
-
-        <Button
-          type="primary"
-          size="large"
-          block
-          onClick={handleLogin}
+        <Form<LoginFormValues>
+          className="mt-5"
+          layout="vertical"
+          onFinish={handleLogin}
         >
-          Continue
-        </Button>
+          <Form.Item
+            name="email"
+            label="Email"
+            rules={[
+              { required: true, message: "Please enter your email address" },
+              { type: "email", message: "Please enter a valid email address" },
+            ]}
+          >
+            <Input
+              type="email"
+              size="large"
+              placeholder="Enter your email"
+              autoComplete="email"
+            />
+          </Form.Item>
 
-        <Text
-          type="secondary"
-          className="block text-center mt-5"
-        >
-          Demo login – no password required.
-        </Text>
+          <Button
+            type="primary"
+            htmlType="submit"
+            size="large"
+            icon={<LogIn size={19} />}
+            block
+          >
+            Login
+          </Button>
+        </Form>
       </Card>
     </div>
   );
