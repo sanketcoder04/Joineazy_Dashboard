@@ -13,6 +13,7 @@ import MyAssignments from "./pages/Student/MyAssignments";
 import AdminDashboard from "./pages/Admin/AdminDashboard";
 import ManageAssignments from "./pages/Admin/ManageAssignments";
 import AssignmentDetails from "./pages/Admin/AssignmentDetails";
+import Students from "./pages/Admin/Students";
 
 export default function App() {
   const { currentUser } = useApp();
@@ -66,6 +67,11 @@ export default function App() {
             <Route
               path="/admin/assignments/:id"
               element={<AssignmentDetails />}
+            />
+
+            <Route
+              path="/students"
+              element={<Students />}
             />
           </Route>
         </Route>

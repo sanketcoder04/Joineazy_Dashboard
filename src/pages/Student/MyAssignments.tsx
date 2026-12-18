@@ -3,16 +3,15 @@ import { useMemo, useState } from "react";
 
 import {
   Card,
-  Col,
   Empty,
-  Row,
   Select,
   Typography,
 } from "antd";
 
 import { useApp } from "../../hooks/useApp";
 
-import AssignmentCard from "../../components/assignments/AssignmentCard";
+import AssignmentTable from "../../components/assignments/AssignmentTable";
+import type { AssignmentTableRow } from "../../components/assignments/AssignmentTable";
 import SubmissionDialog from "../../components/assignments/SubmissionDialog";
 
 const { Title } = Typography;
@@ -23,29 +22,44 @@ export default function MyAssignments() {
   const [filter, setFilter] = useState("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
+  const filtered = useMemo<AssignmentTableRow[]>(() => {
+    if (!currentUser) return [];
+
     return assignments.filter((assignment) => {
-      if (
-        !assignment.assignedStudentIds.includes(currentUser!.id)
-      ) return false;
+      if (!assignment.assignedStudentIds.includes(currentUser.id)) {
+        return false;
+      }
 
       const submission = submissions.find(
         (item) =>
           item.assignmentId === assignment.id &&
-          item.studentId === currentUser!.id
+          item.studentId === currentUser.id
       );
+
+      const status = submission?.status ?? "PENDING";
 
       return (
         filter === "ALL" ||
-        submission?.status === filter
+        status === filter
       );
+    }).map((assignment) => {
+      const submission = submissions.find(
+        (item) =>
+          item.assignmentId === assignment.id &&
+          item.studentId === currentUser.id
+      );
+
+      return {
+        assignment,
+        status: submission?.status ?? "PENDING",
+      };
     });
   }, [assignments, submissions, currentUser, filter]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Title level={2}>My Assignments</Title>
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-3">
+        <Title level={2}>Assignments</Title>
 
         <Select
           value={filter}
@@ -64,25 +78,10 @@ export default function MyAssignments() {
           <Empty description="No assignments found" />
         </Card>
       ) : (
-        <Row gutter={[16, 16]}>
-          {filtered.map((assignment) => {
-            const record = submissions.find(
-              (item) =>
-                item.assignmentId === assignment.id &&
-                item.studentId === currentUser!.id
-            );
-
-            return (
-              <Col xs={24} md={12} xl={8} key={assignment.id}>
-                <AssignmentCard
-                  assignment={assignment}
-                  status={record?.status ?? "PENDING"}
-                  onSubmit={() => setSelectedId(assignment.id)}
-                />
-              </Col>
-            );
-          })}
-        </Row>
+        <AssignmentTable
+          assignments={filtered}
+          onSubmit={setSelectedId}
+        />
       )}
 
       {selectedId && (

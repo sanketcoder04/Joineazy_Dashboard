@@ -69,7 +69,6 @@ export default function Sidebar({ collapsed }: Props) {
                 key: "/students",
                 icon: <Users size={18} />,
                 label: "Students",
-                disabled: true,
               },
             ]
           : []),

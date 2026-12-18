@@ -19,6 +19,16 @@ import {
   Clock,
   Users,
 } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { useApp } from "../../hooks/useApp";
 import StatCard from "../../components/common/StatCard";
@@ -64,9 +74,22 @@ export default function AdminDashboard() {
     ) && item.status === "PENDING"
   ).length;
 
+  const assignmentCompletionData = myAssignments.map((assignment) => {
+    const progress = getAssignmentProgress(
+      assignment.id,
+      submissions
+    );
+
+    return {
+      name: assignment.title,
+      submitted: progress.submitted,
+      pending: progress.pending,
+    };
+  });
+
   const columns: ColumnsType<Assignment> = [
     {
-      title: "Assignment",
+      title: "Recent Assignments",
       dataIndex: "title",
       key: "title",
     },
@@ -77,7 +100,7 @@ export default function AdminDashboard() {
         record.assignedStudentIds.length,
     },
     {
-      title: "Progress",
+      title: "Completion",
       key: "progress",
       render: (_, record) => {
         const data = getAssignmentProgress(
@@ -98,7 +121,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <Title level={2}>Admin Dashboard</Title>
+        <Title level={2} className="pt-3">Admin Dashboard</Title>
         <p className="text-gray-500">
           Monitor your assignments and student progress.
         </p>
@@ -146,41 +169,53 @@ export default function AdminDashboard() {
         {myAssignments.length === 0 ? (
           <Empty description="No assignments created yet" />
         ) : (
-          <div className="space-y-5">
-            {myAssignments.map((assignment) => {
-              const progress = getAssignmentProgress(
-                assignment.id,
-                submissions
-              );
-
-              return (
-                <div key={assignment.id}>
-                  <div className="flex justify-between mb-2">
-                    <strong>{assignment.title}</strong>
-                    <span>{progress.percentage}%</span>
-                  </div>
-
-                  <Progress percent={progress.percentage} />
-
-                  <span className="text-xs text-gray-500">
-                    {progress.submitted} submitted out of {progress.total}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          <ResponsiveContainer
+            width="100%"
+            height={Math.max(300, assignmentCompletionData.length * 52)}
+          >
+            <BarChart
+              data={assignmentCompletionData}
+              layout="horizontal"
+              margin={{ top: 8, right: 24, left: 12, bottom: 8 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                horizontal={false}
+              />
+              <YAxis type="number" allowDecimals={false} />
+              <XAxis
+                type="category"
+                dataKey="name"
+                width={160}
+                tick={{ fontSize: 12 }}
+              />
+              <Tooltip />
+              <Legend />
+              <Bar
+                dataKey="submitted"
+                name="Submitted"
+                stackId="completion"
+                fill="#8B5CF6"
+              />
+              <Bar
+                dataKey="pending"
+                name="Pending"
+                stackId="completion"
+                fill="#c2a9ee"
+              />
+            </BarChart>
+          </ResponsiveContainer>
         )}
       </Card>
 
-      <Card title="Recently Created Assignments">
         <Table
           rowKey="id"
           columns={columns}
           dataSource={myAssignments}
           pagination={{ pageSize: 5 }}
-          scroll={{ x: 500 }}
+          scroll={{ x: 400 }}
+          className="dashboard-card !rounded-xl !overflow-x-hidden !overflow-y-hidden"
         />
-      </Card>
     </div>
   );
 }

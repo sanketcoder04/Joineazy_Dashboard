@@ -30,7 +30,7 @@ import { useApp } from "../../hooks/useApp";
 
 import StatCard from "../../components/common/StatCard";
 import SectionHeader from "../../components/common/SectionHeader";
-import AssignmentCard from "../../components/assignments/AssignmentCard";
+import AssignmentTable from "../../components/assignments/AssignmentTable";
 import SubmissionDialog from "../../components/assignments/SubmissionDialog";
 
 const { Title, Text } = Typography;
@@ -108,7 +108,7 @@ export default function StudentDashboard() {
         dayjs(b.assignment.createdAt).valueOf() -
         dayjs(a.assignment.createdAt).valueOf()
     )
-    .slice(0, 4);
+    .slice(0, 3);
 
   return (
     <div className="space-y-6">
@@ -187,7 +187,7 @@ export default function StudentDashboard() {
               styles={{ body: { padding: 20 } }}
             >
               <SectionHeader
-                title="My Assignments"
+                title="Assignments"
                 subtitle="Your recently assigned tasks"
                 actionLabel="View All"
                 onAction={() =>
@@ -201,23 +201,16 @@ export default function StudentDashboard() {
                   className="py-8"
                 />
               ) : (
-                <Row gutter={[14, 14]}>
-                  {recentAssignments.map(
-                    ({ assignment, submission }) => (
-                      <Col xs={24} md={12} key={assignment.id}>
-                        <AssignmentCard
-                          assignment={assignment}
-                          status={
-                            submission?.status ?? "PENDING"
-                          }
-                          onSubmit={() =>
-                            setSelectedAssignment(assignment.id)
-                          }
-                        />
-                      </Col>
-                    )
+                <AssignmentTable
+                  assignments={recentAssignments.map(
+                    ({ assignment, submission }) => ({
+                      assignment,
+                      status: submission?.status ?? "PENDING",
+                    })
                   )}
-                </Row>
+                  onSubmit={setSelectedAssignment}
+                  isPaginated={false}
+                />
               )}
             </Card>
 
@@ -237,7 +230,7 @@ export default function StudentDashboard() {
                   percent={percentage}
                   size={120}
                   strokeColor="#8965D5"
-                  trailColor="#EEEAF5"
+                  railColor="#EEEAF5"
                   format={(value) => (
                     <span className="text-2xl font-bold text-[#292638]">
                       {value}%

@@ -2,7 +2,6 @@
 import { useMemo, useState } from "react";
 
 import {
-  Card,
   Table,
   Button,
   Input,
@@ -261,7 +260,7 @@ export default function ManageAssignments() {
       {/* Page header */}
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
-          <Title level={2} className="!mb-1">
+          <Title level={2} className="!mb-1 pt-3">
             Manage Assignments
           </Title>
 
@@ -284,7 +283,6 @@ export default function ManageAssignments() {
       </div>
 
       {/* Filters */}
-      <Card className="dashboard-card !rounded-xl">
         <div className="flex flex-col sm:flex-row gap-3">
           <Input
             size="large"
@@ -309,10 +307,8 @@ export default function ManageAssignments() {
             ]}
           />
         </div>
-      </Card>
 
       {/* Assignment table */}
-      <Card className="dashboard-card !rounded-xl">
         <div className="flex justify-between items-center mb-5">
           <div>
             <Title level={4} className="!mb-1">
@@ -331,19 +327,15 @@ export default function ManageAssignments() {
           dataSource={myAssignments}
           scroll={{ x: 900 }}
           pagination={{
-            pageSize: 8,
-            showSizeChanger: true,
-            pageSizeOptions: [8, 16, 32],
-            showTotal: (total) => `Total ${total} assignments`,
+            pageSize: 10,
             responsive: true,
           }}
           locale={{
             emptyText: <Empty description="No assignments found" />,
           }}
+          className="dashboard-card !rounded-xl !overflow-x-hidden !overflow-y-hidden"
         />
-      </Card>
 
-      {/* Create/Edit modal */}
       <AssignmentForm
         open={formOpen}
         assignment={editingAssignment}
