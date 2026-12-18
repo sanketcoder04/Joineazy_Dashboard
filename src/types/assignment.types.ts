@@ -2,6 +2,11 @@ export type AssignmentStatus = "PENDING" | "SUBMITTED";
 
 export type AssignmentTarget = "ALL" | "SELECTED";
 
+export type AssignmentInput = Omit<
+  Assignment,
+  "id" | "createdBy" | "createdAt" | "updatedAt"
+>;
+
 export interface Assignment {
   id: string;
   title: string;

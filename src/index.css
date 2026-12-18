@@ -25,13 +25,10 @@ body {
 
 #root {
   min-height: 100vh;
-  padding: 20px;
 }
 
 .dashboard-shell {
   min-height: calc(100vh - 40px);
-  overflow: hidden;
-  border-radius: 18px;
   background: #f1edfa;
   box-shadow: 0 12px 40px rgba(60, 43, 95, 0.09);
 }

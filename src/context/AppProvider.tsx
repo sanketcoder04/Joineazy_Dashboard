@@ -1,17 +1,23 @@
+
 import {
   useEffect,
   useState,
   type ReactNode,
 } from "react";
+
 import type { User } from "../types/user.types";
+
 import type {
   Assignment,
+  AssignmentInput,
   Submission,
 } from "../types/assignment.types";
+
 import {
   initializeStorage,
   storageService,
 } from "../services/storage.service";
+
 import { AppContext } from "./AppContext";
 
 interface Props {
@@ -38,7 +44,9 @@ export const AppProvider = ({ children }: Props) => {
     useState<User | null>(() => {
       const id = storageService.getCurrentUser();
 
-      return users.find((user) => user.id === id) ?? null;
+      const storedUsers = storageService.getUsers();
+
+      return storedUsers.find((user) => user.id === id) ?? null;
     });
 
   useEffect(() => {
@@ -63,58 +71,97 @@ export const AppProvider = ({ children }: Props) => {
     storageService.saveCurrentUser(null);
   };
 
-  const createAssignment = (data: Assignment) => {
+  // CREATE ASSIGNMENT
+  const createAssignment = (data: AssignmentInput) => {
+    if (!currentUser || currentUser.role !== "ADMIN") return;
+
+    const now = new Date().toISOString();
+
+    const newAssignment: Assignment = {
+      ...data,
+      id: crypto.randomUUID(),
+      createdBy: currentUser.id,
+      createdAt: now,
+      updatedAt: now,
+    };
+
     setAssignments((previous) => [
-      data,
+      newAssignment,
       ...previous,
     ]);
+
+    const newSubmissions: Submission[] =
+      data.assignedStudentIds.map((studentId) => ({
+        id: crypto.randomUUID(),
+        assignmentId: newAssignment.id,
+        studentId,
+        status: "PENDING",
+        submittedAt: null,
+      }));
 
     setSubmissions((previous) => [
       ...previous,
-      ...data.assignedStudentIds.map((studentId) => ({
-        id: crypto.randomUUID(),
-        assignmentId: data.id,
-        studentId,
-        status: "PENDING" as const,
-        submittedAt: null,
-      })),
+      ...newSubmissions,
     ]);
   };
 
-  const updateAssignment = (data: Assignment) => {
+  // UPDATE ASSIGNMENT
+  const updateAssignment = (
+    id: string,
+    data: AssignmentInput
+  ) => {
+    if (!currentUser || currentUser.role !== "ADMIN") return;
+
+    const existingAssignment = assignments.find(
+      (item) => item.id === id
+    );
+
+    if (!existingAssignment ||
+        existingAssignment.createdBy !== currentUser.id) {
+      return;
+    }
+
+    const updatedAssignment: Assignment = {
+      ...existingAssignment,
+      ...data,
+      id,
+      updatedAt: new Date().toISOString(),
+    };
+
     setAssignments((previous) =>
       previous.map((item) =>
-        item.id === data.id ? data : item
+        item.id === id ? updatedAssignment : item
       )
     );
 
     setSubmissions((previous) => {
       const existing = previous.filter(
-        (item) => item.assignmentId === data.id
+        (item) => item.assignmentId === id
       );
 
       const retained = existing.filter((item) =>
         data.assignedStudentIds.includes(item.studentId)
       );
 
-      const newRecords = data.assignedStudentIds
-        .filter(
-          (studentId) =>
-            !existing.some(
-              (item) => item.studentId === studentId
-            )
-        )
-        .map((studentId) => ({
-          id: crypto.randomUUID(),
-          assignmentId: data.id,
-          studentId,
-          status: "PENDING" as const,
-          submittedAt: null,
-        }));
+      const newRecords: Submission[] =
+        data.assignedStudentIds
+          .filter(
+            (studentId) =>
+              !existing.some(
+                (item) => item.studentId === studentId
+              )
+          )
+          .map((studentId) => ({
+            id: crypto.randomUUID(),
+            assignmentId: id,
+            studentId,
+            status: "PENDING",
+            submittedAt: null,
+          }));
 
       return [
         ...previous.filter(
-          (item) => item.assignmentId !== data.id
+          (item) => item.assignmentId !== id
         ),
         ...retained,
         ...newRecords,
@@ -122,7 +169,18 @@ export const AppProvider = ({ children }: Props) => {
     });
   };
 
+  // DELETE ASSIGNMENT
   const deleteAssignment = (id: string) => {
+    if (!currentUser || currentUser.role !== "ADMIN") return;
+
+    const assignment = assignments.find(
+      (item) => item.id === id
+    );
+
+    if (!assignment || assignment.createdBy !== currentUser.id) {
+      return;
+    }
+
     setAssignments((previous) =>
       previous.filter((item) => item.id !== id)
     );
@@ -132,10 +190,19 @@ export const AppProvider = ({ children }: Props) => {
     );
   };
 
+  // SUBMIT ASSIGNMENT
   const submitAssignment = (
     assignmentId: string,
     studentId: string
   ) => {
+    if (
+      !currentUser ||
+      currentUser.role !== "STUDENT" ||
+      currentUser.id !== studentId
+    ) {
+      return;
+    }
+
     setSubmissions((previous) =>
       previous.map((item) =>
         item.assignmentId === assignmentId &&

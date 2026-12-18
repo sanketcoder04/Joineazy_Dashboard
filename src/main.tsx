@@ -8,6 +8,11 @@ import { appTheme } from "./config/theme";
 import "antd/dist/reset.css";
 import "./index.css";
 
+import dayjs from "dayjs";
+import isSameOrAfter from "dayjs/plugin/isSameOrAfter";
+
+dayjs.extend(isSameOrAfter);
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ConfigProvider theme={appTheme}>

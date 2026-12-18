@@ -1,9 +1,11 @@
-import {
-  createContext
-} from "react";
+
+import { createContext } from "react";
+
 import type { User } from "../types/user.types";
+
 import type {
   Assignment,
+  AssignmentInput,
   Submission,
 } from "../types/assignment.types";
 
@@ -16,8 +18,13 @@ interface AppContextType {
   login: (userId: string) => void;
   logout: () => void;
 
-  createAssignment: (data: Assignment) => void;
-  updateAssignment: (data: Assignment) => void;
+  createAssignment: (data: AssignmentInput) => void;
+
+  updateAssignment: (
+    id: string,
+    data: AssignmentInput
+  ) => void;
+
   deleteAssignment: (id: string) => void;
 
   submitAssignment: (
@@ -28,4 +35,3 @@ interface AppContextType {
 
 export const AppContext =
   createContext<AppContextType | undefined>(undefined);
-
