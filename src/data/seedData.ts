@@ -1,5 +1,4 @@
 import type { User } from "../types/user.types";
-
 import type {
   Assignment,
   Submission,
@@ -50,22 +49,21 @@ export const users: User[] = [
   },
 ];
 
+const allStudentIds = users
+  .filter((user) => user.role === "STUDENT")
+  .map((user) => user.id);
+
 export const initialAssignments: Assignment[] = [
   {
     id: "assignment-1",
     title: "Java Programming Fundamentals",
     description: "Complete the Java fundamentals exercises.",
-    dueDate: "2026-12-20",
+    dueDate: "2026-12-20T23:59",
     driveLink: "https://drive.google.com/",
+    courseId: "course-admin-1",
     createdBy: "admin-1",
-    targetType: "ALL",
-    assignedStudentIds: [
-      "student-1",
-      "student-2",
-      "student-3",
-      "student-4",
-      "student-5",
-    ],
+    submissionType: "INDIVIDUAL",
+    assignedStudentIds: allStudentIds,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },
@@ -73,15 +71,12 @@ export const initialAssignments: Assignment[] = [
     id: "assignment-2",
     title: "React Mini Project",
     description: "Build a responsive React application.",
-    dueDate: "2026-12-25",
+    dueDate: "2026-12-25T23:59",
     driveLink: "https://drive.google.com/",
+    courseId: "course-admin-1",
     createdBy: "admin-1",
-    targetType: "SELECTED",
-    assignedStudentIds: [
-      "student-1",
-      "student-2",
-      "student-3",
-    ],
+    submissionType: "GROUP",
+    assignedStudentIds: allStudentIds,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },
@@ -89,17 +84,12 @@ export const initialAssignments: Assignment[] = [
     id: "assignment-3",
     title: "Database Management",
     description: "Complete SQL and database exercises.",
-    dueDate: "2026-12-28",
+    dueDate: "2026-12-28T23:59",
     driveLink: "https://drive.google.com/",
+    courseId: "course-admin-2",
     createdBy: "admin-2",
-    targetType: "ALL",
-    assignedStudentIds: [
-      "student-1",
-      "student-2",
-      "student-3",
-      "student-4",
-      "student-5",
-    ],
+    submissionType: "INDIVIDUAL",
+    assignedStudentIds: allStudentIds,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },

@@ -1,239 +1,104 @@
-
-import {
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
-
+import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "../types/user.types";
-
-import type {
-  Assignment,
-  AssignmentInput,
-  Submission,
-} from "../types/assignment.types";
-
-import {
-  initializeStorage,
-  storageService,
-} from "../services/storage.service";
-
-import { AppContext } from "./AppContext";
+import type { Assignment, Submission } from "../types/assignment.types";
+import type { Course } from "../types/course.types";
+import type { StudyGroup, GroupAcknowledgement } from "../types/group.types";
+import { AppContext, type AppContextType } from "./AppContext";
+import { initializeStorage, storageService } from "../services/storage.service";
+import { useAuthActions } from "../hooks/useAuthActions";
+import { useAssignmentActions } from "../hooks/useAssignmentActions";
+import { useGroupActions } from "../hooks/useGroupActions";
 
 interface Props {
   children: ReactNode;
 }
 
 export const AppProvider = ({ children }: Props) => {
-  const [users] = useState<User[]>(() => {
-    initializeStorage();
-    return storageService.getUsers();
+  const [initialData] = useState(() => initializeStorage());
+  const [users, setUsers] = useState<User[]>(initialData.users);
+  const [courses, setCourses] = useState<Course[]>(initialData.courses);
+  const [assignments, setAssignments] = useState<Assignment[]>(
+    initialData.assignments,
+  );
+  const [submissions, setSubmissions] = useState<Submission[]>(
+    initialData.submissions,
+  );
+  const [groups, setGroups] = useState<StudyGroup[]>(initialData.groups);
+  const [acknowledgements, setAcknowledgements] = useState<
+    GroupAcknowledgement[]
+  >(initialData.acknowledgements);
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    const savedUser = storageService.getCurrentUser();
+
+    if (!savedUser) return null;
+
+    return initialData.users.find((user) => user.id === savedUser.id) ?? null;
   });
 
-  const [assignments, setAssignments] =
-    useState<Assignment[]>(() =>
-      storageService.getAssignments()
-    );
-
-  const [submissions, setSubmissions] =
-    useState<Submission[]>(() =>
-      storageService.getSubmissions()
-    );
-
-  const [currentUser, setCurrentUser] =
-    useState<User | null>(() => {
-      const id = storageService.getCurrentUser();
-
-      const storedUsers = storageService.getUsers();
-
-      return storedUsers.find((user) => user.id === id) ?? null;
-    });
+  useEffect(() => {
+    storageService.setUsers(users);
+  }, [users]);
 
   useEffect(() => {
-    storageService.saveAssignments(assignments);
+    storageService.setCourses(courses);
+  }, [courses]);
+
+  useEffect(() => {
+    storageService.setAssignments(assignments);
   }, [assignments]);
 
   useEffect(() => {
-    storageService.saveSubmissions(submissions);
+    storageService.setSubmissions(submissions);
   }, [submissions]);
 
-  const login = (userId: string) => {
-    const user = users.find((item) => item.id === userId);
+  useEffect(() => {
+    storageService.setGroups(groups);
+  }, [groups]);
 
-    if (!user) return;
+  useEffect(() => {
+    storageService.setAcknowledgements(acknowledgements);
+  }, [acknowledgements]);
 
-    setCurrentUser(user);
-    storageService.saveCurrentUser(userId);
-  };
+  const authActions = useAuthActions({
+    users,
+    setUsers,
+    setCourses,
+    setCurrentUser,
+  });
 
-  const logout = () => {
-    setCurrentUser(null);
-    storageService.saveCurrentUser(null);
-  };
+  const assignmentActions = useAssignmentActions({
+    currentUser,
+    assignments,
+    setAssignments,
+    setSubmissions,
+  });
 
-  // CREATE ASSIGNMENT
-  const createAssignment = (data: AssignmentInput) => {
-    if (!currentUser || currentUser.role !== "ADMIN") return;
+  const groupActions = useGroupActions({
+    currentUser,
+    courses,
+    assignments,
+    groups,
+    setGroups,
+    acknowledgements,
+    setAcknowledgements,
+    setSubmissions,
+  });
 
-    const now = new Date().toISOString();
+  const contextValue: AppContextType = {
+    currentUser,
+    users,
+    courses,
+    assignments,
+    submissions,
+    groups,
+    acknowledgements,
 
-    const newAssignment: Assignment = {
-      ...data,
-      id: crypto.randomUUID(),
-      createdBy: currentUser.id,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    setAssignments((previous) => [
-      newAssignment,
-      ...previous,
-    ]);
-
-    const newSubmissions: Submission[] =
-      data.assignedStudentIds.map((studentId) => ({
-        id: crypto.randomUUID(),
-        assignmentId: newAssignment.id,
-        studentId,
-        status: "PENDING",
-        submittedAt: null,
-      }));
-
-    setSubmissions((previous) => [
-      ...previous,
-      ...newSubmissions,
-    ]);
-  };
-
-  // UPDATE ASSIGNMENT
-  const updateAssignment = (
-    id: string,
-    data: AssignmentInput
-  ) => {
-    if (!currentUser || currentUser.role !== "ADMIN") return;
-
-    const existingAssignment = assignments.find(
-      (item) => item.id === id
-    );
-
-    if (!existingAssignment ||
-        existingAssignment.createdBy !== currentUser.id) {
-      return;
-    }
-
-    const updatedAssignment: Assignment = {
-      ...existingAssignment,
-      ...data,
-      id,
-      updatedAt: new Date().toISOString(),
-    };
-
-    setAssignments((previous) =>
-      previous.map((item) =>
-        item.id === id ? updatedAssignment : item
-      )
-    );
-
-    setSubmissions((previous) => {
-      const existing = previous.filter(
-        (item) => item.assignmentId === id
-      );
-
-      const retained = existing.filter((item) =>
-        data.assignedStudentIds.includes(item.studentId)
-      );
-
-      const newRecords: Submission[] =
-        data.assignedStudentIds
-          .filter(
-            (studentId) =>
-              !existing.some(
-                (item) => item.studentId === studentId
-              )
-          )
-          .map((studentId) => ({
-            id: crypto.randomUUID(),
-            assignmentId: id,
-            studentId,
-            status: "PENDING",
-            submittedAt: null,
-          }));
-
-      return [
-        ...previous.filter(
-          (item) => item.assignmentId !== id
-        ),
-        ...retained,
-        ...newRecords,
-      ];
-    });
-  };
-
-  // DELETE ASSIGNMENT
-  const deleteAssignment = (id: string) => {
-    if (!currentUser || currentUser.role !== "ADMIN") return;
-
-    const assignment = assignments.find(
-      (item) => item.id === id
-    );
-
-    if (!assignment || assignment.createdBy !== currentUser.id) {
-      return;
-    }
-
-    setAssignments((previous) =>
-      previous.filter((item) => item.id !== id)
-    );
-
-    setSubmissions((previous) =>
-      previous.filter((item) => item.assignmentId !== id)
-    );
-  };
-
-  // SUBMIT ASSIGNMENT
-  const submitAssignment = (
-    assignmentId: string,
-    studentId: string
-  ) => {
-    if (
-      !currentUser ||
-      currentUser.role !== "STUDENT" ||
-      currentUser.id !== studentId
-    ) {
-      return;
-    }
-
-    setSubmissions((previous) =>
-      previous.map((item) =>
-        item.assignmentId === assignmentId &&
-        item.studentId === studentId &&
-        item.status === "PENDING"
-          ? {
-              ...item,
-              status: "SUBMITTED",
-              submittedAt: new Date().toISOString(),
-            }
-          : item
-      )
-    );
+    ...authActions,
+    ...assignmentActions,
+    ...groupActions,
   };
 
   return (
-    <AppContext.Provider
-      value={{
-        currentUser,
-        users,
-        assignments,
-        submissions,
-        login,
-        logout,
-        createAssignment,
-        updateAssignment,
-        deleteAssignment,
-        submitAssignment,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+    <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>
   );
 };
