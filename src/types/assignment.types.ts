@@ -1,11 +1,6 @@
 export type AssignmentStatus = "PENDING" | "SUBMITTED";
 
-export type AssignmentTarget = "ALL" | "SELECTED";
-
-export type AssignmentInput = Omit<
-  Assignment,
-  "id" | "createdBy" | "createdAt" | "updatedAt"
->;
+export type SubmissionType = "INDIVIDUAL" | "GROUP";
 
 export interface Assignment {
   id: string;
@@ -13,12 +8,18 @@ export interface Assignment {
   description: string;
   dueDate: string;
   driveLink: string;
+  courseId: string;
   createdBy: string;
-  targetType: AssignmentTarget;
+  submissionType: SubmissionType;
   assignedStudentIds: string[];
   createdAt: string;
   updatedAt: string;
 }
+
+export type AssignmentInput = Omit<
+  Assignment,
+  "id" | "createdBy" | "createdAt" | "updatedAt"
+>;
 
 export interface Submission {
   id: string;
