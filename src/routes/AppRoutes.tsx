@@ -13,40 +13,42 @@ import MyAssignments from "../pages/Student/MyAssignments";
 
 import ProtectedRoute from "../components/auth/ProtectedRoute";
 import RoleRedirect from "../components/auth/RoleRedirect";
+import DashboardLayout from "../components/layout/DashboardLayout";
+import StudentGroups from "../pages/Student/StudentGroups";
 
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* PUBLIC ROUTES */}
+      {/* Public routes */}
       <Route path="/login" element={<LoginPage />} />
-
       <Route path="/register" element={<RegisterPage />} />
 
-      {/* HOME REDIRECT */}
+      {/* Home redirect */}
       <Route path="/" element={<RoleRedirect />} />
 
-      {/* PROFESSOR ROUTES */}
+      {/* Professor routes */}
       <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
-        <Route path="/admin" element={<AdminDashboard />} />
-
-        <Route path="/admin/assignments" element={<ManageAssignments />} />
-
-        <Route
-          path="/admin/assignments/:assignmentId"
-          element={<AssignmentDetails />}
-        />
-
-        <Route path="/admin/students" element={<Students />} />
+        <Route element={<DashboardLayout />}>
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/assignments" element={<ManageAssignments />} />
+          <Route
+            path="/admin/assignments/:assignmentId"
+            element={<AssignmentDetails />}
+          />
+          <Route path="/admin/students" element={<Students />} />
+        </Route>
       </Route>
 
-      {/* STUDENT ROUTES */}
+      {/* Student routes */}
       <Route element={<ProtectedRoute allowedRoles={["STUDENT"]} />}>
-        <Route path="/student" element={<StudentDashboard />} />
-
-        <Route path="/student/assignments" element={<MyAssignments />} />
+        <Route element={<DashboardLayout />}>
+          <Route path="/student" element={<StudentDashboard />} />
+          <Route path="/student/assignments" element={<MyAssignments />} />
+          <Route path="/student/groups" element={<StudentGroups />} />
+        </Route>
       </Route>
 
-      {/* FALLBACK */}
+      {/* Fallback */}
       <Route path="*" element={<RoleRedirect />} />
     </Routes>
   );

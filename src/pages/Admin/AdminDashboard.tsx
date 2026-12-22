@@ -121,7 +121,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <Title level={2} className="pt-3">Welcome, {currentUser?.name}</Title>
+        <Title level={2}>Welcome, {currentUser?.name}</Title>
         <p className="text-gray-500">
           Monitor your assignments and student progress.
         </p>

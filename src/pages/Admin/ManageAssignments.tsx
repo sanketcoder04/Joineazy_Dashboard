@@ -1,6 +1,4 @@
-
 import { useMemo, useState } from "react";
-
 import {
   Table,
   Button,
@@ -17,17 +15,10 @@ import {
 
 import type { ColumnsType } from "antd/es/table";
 
-import {
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Eye,
-  CalendarDays,
-} from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Eye, CalendarDays } from "lucide-react";
 
 import dayjs from "dayjs";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useApp } from "../../hooks/useApp";
 
@@ -38,26 +29,37 @@ import type { Assignment } from "../../types/assignment.types";
 const { Title, Text } = Typography;
 
 export default function ManageAssignments() {
-  const {
-    currentUser,
-    assignments,
-    submissions,
-    deleteAssignment,
-  } = useApp();
+  const { currentUser, assignments, submissions, courses, deleteAssignment } =
+    useApp();
+
+  const [courseFilter, setCourseFilter] = useState("ALL");
+
+  const [searchParams] = useSearchParams();
+  const courseId = searchParams.get("courseId");
+
+  const selectedCourse = courses.find((course) => course.id === courseId);
 
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [formOpen, setFormOpen] = useState(false);
-  const [editingAssignment, setEditingAssignment] =
-    useState<Assignment | null>(null);
+  const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(
+    null,
+  );
 
   const myAssignments = useMemo(() => {
     if (!currentUser) return [];
 
     return assignments
-      .filter((item) => item.createdBy === currentUser.id)
+      .filter(
+        (item) =>
+          item.createdBy === currentUser.id &&
+          (!courseId || item.courseId === courseId),
+      )
+      .filter(
+        (item) => courseFilter === "ALL" || item.courseId === courseFilter,
+      )
       .filter((item) => {
         const matchesSearch =
           item.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -66,16 +68,15 @@ export default function ManageAssignments() {
         const completedCount = submissions.filter(
           (submission) =>
             submission.assignmentId === item.id &&
-            submission.status === "SUBMITTED"
+            submission.status === "SUBMITTED",
         ).length;
 
-        const pendingCount =
-          item.assignedStudentIds.length - completedCount;
+        const pendingCount = item.assignedStudentIds.length - completedCount;
 
         const matchesFilter =
           filter === "ALL" ||
           (filter === "ACTIVE" &&
-            dayjs(item.dueDate).isSameOrAfter(dayjs(), "day")) ||
+            !dayjs(item.dueDate).isBefore(dayjs(), "day")) ||
           (filter === "EXPIRED" &&
             dayjs(item.dueDate).isBefore(dayjs(), "day")) ||
           (filter === "COMPLETED" &&
@@ -85,11 +86,17 @@ export default function ManageAssignments() {
         return matchesSearch && matchesFilter;
       })
       .sort(
-        (a, b) =>
-          dayjs(b.createdAt).valueOf() -
-          dayjs(a.createdAt).valueOf()
+        (a, b) => dayjs(b.createdAt).valueOf() - dayjs(a.createdAt).valueOf(),
       );
-  }, [assignments, submissions, currentUser, search, filter]);
+  }, [
+    assignments,
+    submissions,
+    currentUser,
+    search,
+    filter,
+    courseId,
+    courseFilter,
+  ]);
 
   const handleDelete = (id: string) => {
     try {
@@ -116,11 +123,7 @@ export default function ManageAssignments() {
               {record.title}
             </Text>
 
-            <Text
-              type="secondary"
-              className="text-xs"
-              ellipsis
-            >
+            <Text type="secondary" className="text-xs" ellipsis>
               {record.description}
             </Text>
           </div>
@@ -128,13 +131,40 @@ export default function ManageAssignments() {
       ),
     },
     {
+      title: "Course",
+      key: "course",
+      width: 160,
+      render: (_, record) => {
+        const course = courses.find((item) => item.id === record.courseId);
+
+        return (
+          <div>
+            <Text strong className="block text-xs">
+              {course?.title ?? "Unknown Course"}
+            </Text>
+            <Text type="secondary" className="text-xs">
+              {course?.code ?? ""}
+            </Text>
+          </div>
+        );
+      },
+    },
+    {
+      title: "Submission Type",
+      key: "submissionType",
+      width: 140,
+      render: (_, record) => (
+        <Tag color={record.submissionType === "GROUP" ? "purple" : "blue"}>
+          {record.submissionType}
+        </Tag>
+      ),
+    },
+    {
       title: "Students",
       key: "students",
       width: 100,
       render: (_, record) => (
-        <Tag color="purple">
-          {record.assignedStudentIds.length} Students
-        </Tag>
+        <Tag color="purple">{record.assignedStudentIds.length} Students</Tag>
       ),
     },
     {
@@ -143,9 +173,7 @@ export default function ManageAssignments() {
       key: "dueDate",
       width: 130,
       render: (date: string) => (
-        <Text className="text-xs">
-          {dayjs(date).format("DD MMM YYYY")}
-        </Text>
+        <Text className="text-xs">{dayjs(date).format("DD MMM YYYY")}</Text>
       ),
     },
     {
@@ -155,8 +183,7 @@ export default function ManageAssignments() {
       render: (_, record) => {
         const completed = submissions.filter(
           (item) =>
-            item.assignmentId === record.id &&
-            item.status === "SUBMITTED"
+            item.assignmentId === record.id && item.status === "SUBMITTED",
         ).length;
 
         const total = record.assignedStudentIds.length;
@@ -171,9 +198,7 @@ export default function ManageAssignments() {
               <div
                 className="h-full bg-[#8965D5] rounded-full"
                 style={{
-                  width: `${
-                    total ? (completed / total) * 100 : 0
-                  }%`,
+                  width: `${total ? (completed / total) * 100 : 0}%`,
                 }}
               />
             </div>
@@ -188,8 +213,7 @@ export default function ManageAssignments() {
       render: (_, record) => {
         const completed = submissions.filter(
           (item) =>
-            item.assignmentId === record.id &&
-            item.status === "SUBMITTED"
+            item.assignmentId === record.id && item.status === "SUBMITTED",
         ).length;
 
         const total = record.assignedStudentIds.length;
@@ -216,9 +240,7 @@ export default function ManageAssignments() {
             <Button
               type="text"
               icon={<Eye size={16} />}
-              onClick={() =>
-                navigate(`/admin/assignments/${record.id}`)
-              }
+              onClick={() => navigate(`/admin/assignments/${record.id}`)}
             />
           </Tooltip>
 
@@ -242,11 +264,7 @@ export default function ManageAssignments() {
             onConfirm={() => handleDelete(record.id)}
           >
             <Tooltip title="Delete assignment">
-              <Button
-                danger
-                type="text"
-                icon={<Trash2 size={16} />}
-              />
+              <Button danger type="text" icon={<Trash2 size={16} />} />
             </Tooltip>
           </Popconfirm>
         </Space>
@@ -256,16 +274,19 @@ export default function ManageAssignments() {
 
   return (
     <div className="space-y-6">
-
       {/* Page header */}
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <Title level={2} className="!mb-1 pt-3">
-            Manage Assignments
+            {selectedCourse
+              ? `${selectedCourse.title} - Assignments`
+              : "Manage Assignments"}
           </Title>
 
           <Text type="secondary">
-            Create, organize and monitor student assignments.
+            {selectedCourse
+              ? `Manage assignments for ${selectedCourse.code}.`
+              : "Create, organize and monitor student assignments."}
           </Text>
         </div>
 
@@ -283,58 +304,73 @@ export default function ManageAssignments() {
       </div>
 
       {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Input
-            size="large"
-            prefix={<Search size={17} />}
-            placeholder="Search assignments..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            allowClear
-            className="flex-1"
-          />
+      <div className="flex flex-col sm:flex-row gap-3">
+        <Input
+          size="large"
+          prefix={<Search size={17} />}
+          placeholder="Search assignments..."
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          allowClear
+          className="flex-1"
+        />
 
-          <Select
-            size="large"
-            value={filter}
-            onChange={setFilter}
-            className="w-full sm:!w-[200px]"
-            options={[
-              { label: "All Assignments", value: "ALL" },
-              { label: "Active", value: "ACTIVE" },
-              { label: "Expired", value: "EXPIRED" },
-              { label: "Completed", value: "COMPLETED" },
-            ]}
-          />
-        </div>
+        <Select
+          size="large"
+          value={filter}
+          onChange={setFilter}
+          className="w-full sm:!w-[200px]"
+          options={[
+            { label: "All Assignments", value: "ALL" },
+            { label: "Active", value: "ACTIVE" },
+            { label: "Expired", value: "EXPIRED" },
+            { label: "Completed", value: "COMPLETED" },
+          ]}
+        />
+        <Select
+          size="large"
+          value={courseFilter}
+          onChange={setCourseFilter}
+          className="w-full sm:!w-[220px]"
+          options={[
+            { label: "All Courses", value: "ALL" },
+            ...courses
+              .filter((course) => course.professorId === currentUser?.id)
+              .map((course) => ({
+                label: course.title,
+                value: course.id,
+              })),
+          ]}
+        />
+      </div>
 
       {/* Assignment table */}
-        <div className="flex justify-between items-center mb-5">
-          <div>
-            <Title level={4} className="!mb-1">
-              All Assignments
-            </Title>
+      <div className="flex justify-between items-center mb-5">
+        <div>
+          <Title level={4} className="!mb-1">
+            All Assignments
+          </Title>
 
-            <Text type="secondary" className="text-xs">
-              {myAssignments.length} assignments found
-            </Text>
-          </div>
+          <Text type="secondary" className="text-xs">
+            {myAssignments.length} assignments found
+          </Text>
         </div>
+      </div>
 
-        <Table
-          rowKey="id"
-          columns={columns}
-          dataSource={myAssignments}
-          scroll={{ x: 900 }}
-          pagination={{
-            pageSize: 10,
-            responsive: true,
-          }}
-          locale={{
-            emptyText: <Empty description="No assignments found" />,
-          }}
-          className="dashboard-card !rounded-xl !overflow-x-hidden !overflow-y-hidden"
-        />
+      <Table
+        rowKey="id"
+        columns={columns}
+        dataSource={myAssignments}
+        scroll={{ x: 900 }}
+        pagination={{
+          pageSize: 10,
+          responsive: true,
+        }}
+        locale={{
+          emptyText: <Empty description="No assignments found" />,
+        }}
+        className="dashboard-card !rounded-xl !overflow-x-hidden !overflow-y-hidden"
+      />
 
       <AssignmentForm
         open={formOpen}

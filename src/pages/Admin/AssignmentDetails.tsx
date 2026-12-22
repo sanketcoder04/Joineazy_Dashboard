@@ -1,6 +1,4 @@
-
 import { useMemo, useState } from "react";
-
 import {
   Card,
   Row,
@@ -14,9 +12,7 @@ import {
   Progress,
   Empty,
 } from "antd";
-
 import type { ColumnsType } from "antd/es/table";
-
 import {
   ArrowLeft,
   CalendarDays,
@@ -26,13 +22,10 @@ import {
   CheckCircle2,
   Clock3,
 } from "lucide-react";
-
 import { useNavigate, useParams } from "react-router-dom";
 import dayjs from "dayjs";
-
 import { useApp } from "../../hooks/useApp";
 import StatCard from "../../components/common/StatCard";
-
 import type { User } from "../../types/user.types";
 
 interface StudentSubmissionRow {
@@ -41,10 +34,21 @@ interface StudentSubmissionRow {
   submittedAt: string | null;
 }
 
+interface GroupSubmissionRow {
+  id: string;
+  name: string;
+  leaderName: string;
+  memberNames: string[];
+  memberCount: number;
+  status: "PENDING" | "SUBMITTED";
+  acknowledgedAt: string | null;
+}
+
 const { Title, Text } = Typography;
 
 export default function AssignmentDetails() {
-  const { id } = useParams();
+  const params = useParams();
+  const id = params.assignmentId ?? params.id;
   const navigate = useNavigate();
 
   const {
@@ -52,18 +56,17 @@ export default function AssignmentDetails() {
     assignments,
     submissions,
     users,
+    groups,
+    acknowledgements,
   } = useApp();
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
 
-  const assignment = assignments.find(
-    (item) => item.id === id
-  );
+  const assignment = assignments.find((item) => item.id === id);
 
   const isOwner =
-    Boolean(currentUser) &&
-    assignment?.createdBy === currentUser?.id;
+    Boolean(currentUser) && assignment?.createdBy === currentUser?.id;
 
   const studentRows = useMemo<StudentSubmissionRow[]>(() => {
     if (!assignment) return [];
@@ -71,17 +74,14 @@ export default function AssignmentDetails() {
     return assignment.assignedStudentIds
       .map((studentId) => {
         const student = users.find(
-          (user) =>
-            user.id === studentId &&
-            user.role === "STUDENT"
+          (user) => user.id === studentId && user.role === "STUDENT",
         );
 
         if (!student) return null;
 
         const submission = submissions.find(
           (item) =>
-            item.assignmentId === assignment.id &&
-            item.studentId === studentId
+            item.assignmentId === assignment.id && item.studentId === studentId,
         );
 
         return {
@@ -90,10 +90,53 @@ export default function AssignmentDetails() {
           submittedAt: submission?.submittedAt ?? null,
         } satisfies StudentSubmissionRow;
       })
-      .filter(
-        (row): row is StudentSubmissionRow => row !== null
-      );
+      .filter((row): row is StudentSubmissionRow => row !== null);
   }, [assignment, users, submissions]);
+
+  const groupRows = useMemo<GroupSubmissionRow[]>(() => {
+    if (!assignment || assignment.submissionType !== "GROUP") {
+      return [];
+    }
+
+    const courseGroups = groups.filter(
+      (group) => group.courseId === assignment.courseId,
+    );
+
+    return courseGroups
+      .filter((group) =>
+        group.memberIds.some((memberId) =>
+          assignment.assignedStudentIds.includes(memberId),
+        ),
+      )
+      .map((group) => {
+        const acknowledgement = acknowledgements.find(
+          (item) =>
+            item.assignmentId === assignment.id && item.groupId === group.id,
+        );
+
+        const leader = users.find((user) => user.id === group.leaderId);
+
+        const memberNames = group.memberIds
+          .filter((memberId) =>
+            assignment.assignedStudentIds.includes(memberId),
+          )
+          .map(
+            (memberId) =>
+              users.find((user) => user.id === memberId)?.name ??
+              "Unknown Student",
+          );
+
+        return {
+          id: group.id,
+          name: group.name,
+          leaderName: leader?.name ?? "Unknown Leader",
+          memberNames,
+          memberCount: memberNames.length,
+          status: acknowledgement ? "SUBMITTED" : "PENDING",
+          acknowledgedAt: acknowledgement?.acknowledgedAt ?? null,
+        };
+      });
+  }, [assignment, groups, acknowledgements, users]);
 
   const filteredRows = useMemo(() => {
     return studentRows.filter((row) => {
@@ -101,8 +144,7 @@ export default function AssignmentDetails() {
         row.student.name.toLowerCase().includes(search.toLowerCase()) ||
         row.student.email.toLowerCase().includes(search.toLowerCase());
 
-      const matchesFilter =
-        filter === "ALL" || row.status === filter;
+      const matchesFilter = filter === "ALL" || row.status === filter;
 
       return matchesSearch && matchesFilter;
     });
@@ -123,18 +165,26 @@ export default function AssignmentDetails() {
   const total = studentRows.length;
 
   const submitted = studentRows.filter(
-    (row) => row.status === "SUBMITTED"
+    (row) => row.status === "SUBMITTED",
   ).length;
 
   const pending = total - submitted;
 
-  const percentage =
-    total > 0 ? Math.round((submitted / total) * 100) : 0;
+  const percentage = total > 0 ? Math.round((submitted / total) * 100) : 0;
 
-  const isExpired = dayjs(assignment.dueDate).isBefore(
-    dayjs(),
-    "day"
-  );
+  const isExpired = dayjs(assignment.dueDate).isBefore(dayjs(), "day");
+
+  const isGroupAssignment = assignment.submissionType === "GROUP";
+
+  const groupSubmitted = groupRows.filter(
+    (group) => group.status === "SUBMITTED",
+  ).length;
+
+  const groupPending = groupRows.length - groupSubmitted;
+
+  const groupPercentage = groupRows.length
+    ? Math.round((groupSubmitted / groupRows.length) * 100)
+    : 0;
 
   const columns: ColumnsType<StudentSubmissionRow> = [
     {
@@ -174,9 +224,63 @@ export default function AssignmentDetails() {
     },
   ];
 
+  const groupColumns: ColumnsType<GroupSubmissionRow> = [
+    {
+      title: "Group",
+      key: "group",
+      render: (_, record) => (
+        <div>
+          <Text strong className="block">
+            {record.name}
+          </Text>
+          <Text type="secondary" className="text-xs">
+            {record.memberCount} Members
+          </Text>
+        </div>
+      ),
+    },
+    {
+      title: "Group Leader",
+      dataIndex: "leaderName",
+      key: "leaderName",
+    },
+    {
+      title: "Members",
+      key: "members",
+      render: (_, record) => (
+        <div className="flex flex-wrap gap-1">
+          {record.memberNames.map((name, index) => (
+            <Tag key={`${record.id}-${index}`}>{name}</Tag>
+          ))}
+        </div>
+      ),
+    },
+    {
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      render: (status: string) => (
+        <Tag color={status === "SUBMITTED" ? "success" : "warning"}>
+          {status === "SUBMITTED" ? "Submitted" : "Pending"}
+        </Tag>
+      ),
+    },
+    {
+      title: "Acknowledged On",
+      dataIndex: "acknowledgedAt",
+      key: "acknowledgedAt",
+      render: (date: string | null) => (
+        <Text type="secondary" className="text-xs">
+          {date
+            ? dayjs(date).format("DD MMM YYYY, hh:mm A")
+            : "Not acknowledged"}
+        </Text>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
-
       {/* Back button and heading */}
       <div>
         <Button
@@ -213,37 +317,37 @@ export default function AssignmentDetails() {
 
       {/* Statistics */}
       <Row gutter={[16, 16]}>
-        <Col xs={24} xl={6}>
+        <Col xs={12} xl={6}>
           <StatCard
-            title="Assigned Students"
-            value={total}
+            title={isGroupAssignment ? "Assigned Groups" : "Assigned Students"}
+            value={isGroupAssignment ? groupRows.length : total}
             icon={<Users size={21} />}
             color="#8965D5"
           />
         </Col>
 
-        <Col xs={24} xl={6}>
+        <Col xs={12} xl={6}>
           <StatCard
             title="Submitted"
-            value={submitted}
+            value={isGroupAssignment ? groupSubmitted : submitted}
             icon={<CheckCircle2 size={21} />}
             color="#43A987"
           />
         </Col>
 
-        <Col xs={24} xl={6}>
+        <Col xs={12} xl={6}>
           <StatCard
             title="Pending"
-            value={pending}
+            value={isGroupAssignment ? groupPending : pending}
             icon={<Clock3 size={21} />}
             color="#E6A23C"
           />
         </Col>
 
-        <Col xs={24} xl={6}>
+        <Col xs={12} xl={6}>
           <StatCard
             title="Completion"
-            value={percentage}
+            value={isGroupAssignment ? groupPercentage : percentage}
             icon={<CheckCircle2 size={21} />}
             color="#438BCB"
             subtitle="Percentage completed"
@@ -263,10 +367,7 @@ export default function AssignmentDetails() {
 
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <CalendarDays
-                  size={18}
-                  className="text-[#8965D5]"
-                />
+                <CalendarDays size={18} className="text-[#8965D5]" />
 
                 <div>
                   <Text type="secondary" className="block text-xs">
@@ -280,10 +381,7 @@ export default function AssignmentDetails() {
               </div>
 
               <div className="flex items-center gap-3">
-                <Users
-                  size={18}
-                  className="text-[#8965D5]"
-                />
+                <Users size={18} className="text-[#8965D5]" />
 
                 <div>
                   <Text type="secondary" className="block text-xs">
@@ -328,7 +426,9 @@ export default function AssignmentDetails() {
 
             <div className="flex justify-between mt-3">
               <Text type="secondary">Completion</Text>
-              <Text strong>{submitted} / {total}</Text>
+              <Text strong>
+                {submitted} / {total}
+              </Text>
             </div>
           </Card>
         </Col>
@@ -338,52 +438,75 @@ export default function AssignmentDetails() {
       <Card className="dashboard-card !rounded-xl">
         <div className="mb-5">
           <Title level={4} className="!mb-1">
-            Student Submissions
+            {isGroupAssignment ? "Group Submissions" : "Student Submissions"}
           </Title>
 
           <Text type="secondary" className="text-xs">
-            Track individual student submission status.
+            {isGroupAssignment
+              ? "Monitor group acknowledgement, leaders and members."
+              : "Track individual student submission status and timestamps."}
           </Text>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 mb-5">
-          <Input
-            size="large"
-            prefix={<Search size={17} />}
-            placeholder="Search student name or email..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            allowClear
-            className="flex-1"
+        {isGroupAssignment ? (
+          <Table
+            rowKey="id"
+            columns={groupColumns}
+            dataSource={groupRows}
+            scroll={{ x: 850 }}
+            pagination={{
+              pageSize: 8,
+              responsive: true,
+              showTotal: (count) => `Total ${count} groups`,
+            }}
+            locale={{
+              emptyText: (
+                <Empty description="No groups found for this course." />
+              ),
+            }}
           />
+        ) : (
+          <>
+            <div className="flex flex-col sm:flex-row gap-3 mb-5">
+              <Input
+                size="large"
+                prefix={<Search size={17} />}
+                placeholder="Search student name or email..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                allowClear
+                className="flex-1"
+              />
 
-          <Select
-            size="large"
-            value={filter}
-            onChange={setFilter}
-            className="w-full sm:!w-[190px]"
-            options={[
-              { label: "All Students", value: "ALL" },
-              { label: "Submitted", value: "SUBMITTED" },
-              { label: "Pending", value: "PENDING" },
-            ]}
-          />
-        </div>
+              <Select
+                size="large"
+                value={filter}
+                onChange={setFilter}
+                className="w-full sm:!w-[190px]"
+                options={[
+                  { label: "All Students", value: "ALL" },
+                  { label: "Submitted", value: "SUBMITTED" },
+                  { label: "Pending", value: "PENDING" },
+                ]}
+              />
+            </div>
 
-        <Table
-          rowKey={(record) => record.student.id}
-          columns={columns}
-          dataSource={filteredRows}
-          scroll={{ x: 650 }}
-          pagination={{
-            pageSize: 8,
-            responsive: true,
-            showTotal: (count) => `Total ${count} students`,
-          }}
-          locale={{
-            emptyText: <Empty description="No students found" />,
-          }}
-        />
+            <Table
+              rowKey={(record) => record.student.id}
+              columns={columns}
+              dataSource={filteredRows}
+              scroll={{ x: 650 }}
+              pagination={{
+                pageSize: 8,
+                responsive: true,
+                showTotal: (count) => `Total ${count} students`,
+              }}
+              locale={{
+                emptyText: <Empty description="No students found" />,
+              }}
+            />
+          </>
+        )}
       </Card>
     </div>
   );

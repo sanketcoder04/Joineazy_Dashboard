@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 
 import {
@@ -36,16 +35,13 @@ import SubmissionDialog from "../../components/assignments/SubmissionDialog";
 const { Title, Text } = Typography;
 
 export default function StudentDashboard() {
-  const {
-    currentUser,
-    assignments,
-    submissions,
-  } = useApp();
+  const { currentUser, courses, assignments, submissions } = useApp();
 
   const navigate = useNavigate();
 
-  const [selectedAssignment, setSelectedAssignment] =
-    useState<string | null>(null);
+  const [selectedAssignment, setSelectedAssignment] = useState<string | null>(
+    null,
+  );
 
   if (!currentUser) return null;
 
@@ -53,9 +49,9 @@ export default function StudentDashboard() {
   const myAssignments = useMemo(
     () =>
       assignments.filter((assignment) =>
-        assignment.assignedStudentIds.includes(currentUser.id)
+        assignment.assignedStudentIds.includes(currentUser.id),
       ),
-    [assignments, currentUser.id]
+    [assignments, currentUser.id],
   );
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -66,16 +62,16 @@ export default function StudentDashboard() {
         submission: submissions.find(
           (item) =>
             item.assignmentId === assignment.id &&
-            item.studentId === currentUser.id
+            item.studentId === currentUser.id,
         ),
       })),
-    [myAssignments, submissions, currentUser.id]
+    [myAssignments, submissions, currentUser.id],
   );
 
   const total = myAssignments.length;
 
   const submitted = mySubmissions.filter(
-    (item) => item.submission?.status === "SUBMITTED"
+    (item) => item.submission?.status === "SUBMITTED",
   ).length;
 
   const pending = total - submitted;
@@ -83,22 +79,21 @@ export default function StudentDashboard() {
   const overdue = mySubmissions.filter(
     (item) =>
       item.submission?.status !== "SUBMITTED" &&
-      dayjs(item.assignment.dueDate).isBefore(dayjs(), "day")
+      dayjs(item.assignment.dueDate).isBefore(dayjs(), "day"),
   ).length;
 
-  const percentage =
-    total > 0 ? Math.round((submitted / total) * 100) : 0;
+  const percentage = total > 0 ? Math.round((submitted / total) * 100) : 0;
 
   const upcoming = mySubmissions
     .filter(
       (item) =>
         item.submission?.status !== "SUBMITTED" &&
-        !dayjs(item.assignment.dueDate).isBefore(dayjs(), "day")
+        !dayjs(item.assignment.dueDate).isBefore(dayjs(), "day"),
     )
     .sort(
       (a, b) =>
         dayjs(a.assignment.dueDate).valueOf() -
-        dayjs(b.assignment.dueDate).valueOf()
+        dayjs(b.assignment.dueDate).valueOf(),
     )
     .slice(0, 3);
 
@@ -106,17 +101,15 @@ export default function StudentDashboard() {
     .sort(
       (a, b) =>
         dayjs(b.assignment.createdAt).valueOf() -
-        dayjs(a.assignment.createdAt).valueOf()
+        dayjs(a.assignment.createdAt).valueOf(),
     )
     .slice(0, 3);
 
   return (
     <div className="space-y-6">
-
       {/* Welcome section */}
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-
           <Title level={2} className="!mb-1 !mt-3">
             Welcome back, {currentUser.name.split(" ")[0]}!
           </Title>
@@ -174,13 +167,109 @@ export default function StudentDashboard() {
         </Col>
       </Row>
 
+      {/* Enrolled Courses */}
+      <div className="space-y-4">
+        <SectionHeader
+          title="My Courses"
+          subtitle="Courses you're enrolled in this semester"
+          actionLabel="View Assignments"
+          onAction={() => navigate("/student/assignments")}
+        />
+
+        {courses.filter((course) => course.studentIds.includes(currentUser.id))
+          .length === 0 ? (
+          <Card className="dashboard-card">
+            <Empty description="You are not enrolled in any courses yet." />
+          </Card>
+        ) : (
+          <Row gutter={[16, 16]}>
+            {courses
+              .filter((course) => course.studentIds.includes(currentUser.id))
+              .map((course) => {
+                const courseAssignments = myAssignments.filter(
+                  (assignment) => assignment.courseId === course.id,
+                );
+
+                const completed = courseAssignments.filter((assignment) =>
+                  submissions.some(
+                    (submission) =>
+                      submission.assignmentId === assignment.id &&
+                      submission.studentId === currentUser.id &&
+                      submission.status === "SUBMITTED",
+                  ),
+                ).length;
+
+                const progress = courseAssignments.length
+                  ? Math.round((completed / courseAssignments.length) * 100)
+                  : 0;
+
+                return (
+                  <Col xs={24} sm={12} xl={8} key={course.id}>
+                    <Card
+                      hoverable
+                      className="dashboard-card h-full"
+                      onClick={() =>
+                        navigate(`/student/assignments?courseId=${course.id}`)
+                      }
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="w-11 h-11 rounded-xl bg-[#F1EDFA] text-[#8965D5] flex items-center justify-center">
+                          <BookOpen size={21} />
+                        </div>
+
+                        <Tag color="purple">{course.code}</Tag>
+                      </div>
+
+                      <Title level={5} className="!mt-4 !mb-1">
+                        {course.title}
+                      </Title>
+
+                      <Text type="secondary" className="text-xs">
+                        {course.description}
+                      </Text>
+
+                      <div className="mt-5">
+                        <div className="flex justify-between mb-2">
+                          <Text type="secondary" className="text-xs">
+                            Assignment progress
+                          </Text>
+                          <Text strong className="text-xs">
+                            {completed}/{courseAssignments.length}
+                          </Text>
+                        </div>
+
+                        <Progress
+                          percent={progress}
+                          size="small"
+                          strokeColor="#8965D5"
+                        />
+                      </div>
+
+                      <Button
+                        type="link"
+                        className="!px-0 !mt-2"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          navigate(
+                            `/student/assignments?courseId=${course.id}`,
+                          );
+                        }}
+                      >
+                        View Course Assignments →
+                      </Button>
+                    </Card>
+                  </Col>
+                );
+              })}
+          </Row>
+        )}
+      </div>
+
       {/* Main content */}
       <Row gutter={[20, 20]}>
-
         {/* Left column */}
         <Col xs={24} xl={16}>
           <div className="space-y-5">
-
             {/* Recent assignments */}
             <Card
               className="dashboard-card !rounded-xl"
@@ -190,9 +279,7 @@ export default function StudentDashboard() {
                 title="Assignments"
                 subtitle="Your recently assigned tasks"
                 actionLabel="View All"
-                onAction={() =>
-                  navigate("/student/assignments")
-                }
+                onAction={() => navigate("/student/assignments")}
               />
 
               {recentAssignments.length === 0 ? (
@@ -206,7 +293,7 @@ export default function StudentDashboard() {
                     ({ assignment, submission }) => ({
                       assignment,
                       status: submission?.status ?? "PENDING",
-                    })
+                    }),
                   )}
                   onSubmit={setSelectedAssignment}
                   isPaginated={false}
@@ -257,9 +344,7 @@ export default function StudentDashboard() {
                   </div>
 
                   <Progress
-                    percent={
-                      total ? Math.round((pending / total) * 100) : 0
-                    }
+                    percent={total ? Math.round((pending / total) * 100) : 0}
                     showInfo={false}
                     strokeColor="#E6A23C"
                     size="small"
@@ -273,7 +358,6 @@ export default function StudentDashboard() {
         {/* Right column */}
         <Col xs={24} xl={8}>
           <div className="space-y-5">
-
             {/* Profile card */}
             <Card
               className="dashboard-card !rounded-xl"
@@ -335,10 +419,7 @@ export default function StudentDashboard() {
               ) : (
                 <div className="space-y-4">
                   {upcoming.map(({ assignment }) => (
-                    <div
-                      key={assignment.id}
-                      className="flex gap-3 items-start"
-                    >
+                    <div key={assignment.id} className="flex gap-3 items-start">
                       <div className="w-10 h-10 rounded-lg bg-[#F1EDFA] text-[#8965D5] flex items-center justify-center shrink-0">
                         <CalendarDays size={18} />
                       </div>
@@ -349,30 +430,22 @@ export default function StudentDashboard() {
                         </Text>
 
                         <Text type="secondary" className="text-xs">
-                          {dayjs(assignment.dueDate).format(
-                            "DD MMM YYYY"
-                          )}
+                          {dayjs(assignment.dueDate).format("DD MMM YYYY")}
                         </Text>
                       </div>
 
                       <Tag
                         color={
-                          dayjs(assignment.dueDate).diff(
-                            dayjs(),
-                            "day"
-                          ) <= 2
+                          dayjs(assignment.dueDate).diff(dayjs(), "day") <= 2
                             ? "warning"
                             : "processing"
                         }
                       >
-                        {dayjs(assignment.dueDate).diff(
-                          dayjs(),
-                          "day"
-                        ) === 0
+                        {dayjs(assignment.dueDate).diff(dayjs(), "day") === 0
                           ? "Today"
                           : `${dayjs(assignment.dueDate).diff(
                               dayjs(),
-                              "day"
+                              "day",
                             )} days`}
                       </Tag>
                     </div>

@@ -1,6 +1,6 @@
-import { Button, Table, Tag, Typography } from "antd";
+import { Button, Table, Tag, Typography, Space } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Eye } from "lucide-react";
 import dayjs from "dayjs";
 
 import type {
@@ -17,13 +17,15 @@ export interface AssignmentTableRow {
 
 interface Props {
   assignments: AssignmentTableRow[];
-  onSubmit: (assignmentId: string) => void;
+  onSubmit?: (assignmentId: string) => void;
+  onView?: (assignmentId: string) => void;
   isPaginated?: boolean;
 }
 
 export default function AssignmentTable({
   assignments,
   onSubmit,
+  onView,
   isPaginated = true,
 }: Props) {
   const columns: ColumnsType<AssignmentTableRow> = [
@@ -43,23 +45,48 @@ export default function AssignmentTable({
       ),
     },
     {
-      title: "Due Date",
+      title: "Deadline",
       key: "dueDate",
-      width: 140,
+      width: 180,
+      render: (_, record) => {
+        const overdue =
+          record.status === "PENDING" &&
+          dayjs(record.assignment.dueDate).isBefore(dayjs());
+
+        return (
+          <div>
+            <Text type={overdue ? "danger" : "secondary"}>
+              {dayjs(record.assignment.dueDate).format("DD MMM YYYY")}
+            </Text>
+            <Text type="secondary" className="block text-xs">
+              {dayjs(record.assignment.dueDate).format("hh:mm A")}
+            </Text>
+          </div>
+        );
+      },
+    },
+    {
+      title: "Type",
+      key: "type",
+      width: 120,
       render: (_, record) => (
-        <Text type="secondary">
-          {dayjs(record.assignment.dueDate).format("DD MMM YYYY")}
-        </Text>
+        <Tag
+          color={
+            record.assignment.submissionType === "GROUP" ? "purple" : "blue"
+          }
+        >
+          {record.assignment.submissionType}
+        </Tag>
       ),
     },
     {
       title: "Status",
       key: "status",
-      width: 50,
+      width: 110,
       render: (_, record) => {
         const overdue =
           record.status === "PENDING" &&
-          dayjs(record.assignment.dueDate).isBefore(dayjs(), "day");
+          dayjs(record.assignment.dueDate).isBefore(dayjs());
 
         return (
           <Tag
@@ -71,7 +98,11 @@ export default function AssignmentTable({
                   : "warning"
             }
           >
-            {overdue ? "Overdue" : record.status}
+            {record.status === "SUBMITTED"
+              ? "Acknowledged"
+              : overdue
+                ? "Overdue"
+                : "Pending"}
           </Tag>
         );
       },
@@ -79,7 +110,7 @@ export default function AssignmentTable({
     {
       title: "Resources",
       key: "resources",
-      width: 40,
+      width: 100,
       render: (_, record) => (
         <Link
           href={record.assignment.driveLink}
@@ -95,15 +126,28 @@ export default function AssignmentTable({
     {
       title: "Action",
       key: "action",
-      width: 20,
+      width: 130,
       render: (_, record) => (
-        <Button
-          type="primary"
-          disabled={record.status === "SUBMITTED"}
-          onClick={() => onSubmit(record.assignment.id)}
-        >
-          {record.status === "SUBMITTED" ? "Completed" : "Submit"}
-        </Button>
+        <Space>
+          {onView ? (
+            <Button
+              type="primary"
+              ghost
+              icon={<Eye size={15} />}
+              onClick={() => onView(record.assignment.id)}
+            >
+              Details
+            </Button>
+          ) : (
+            <Button
+              type="primary"
+              disabled={record.status === "SUBMITTED"}
+              onClick={() => onSubmit?.(record.assignment.id)}
+            >
+              {record.status === "SUBMITTED" ? "Completed" : "Submit"}
+            </Button>
+          )}
+        </Space>
       ),
     },
   ];
@@ -115,7 +159,7 @@ export default function AssignmentTable({
       dataSource={assignments}
       rowKey={(record) => record.assignment.id}
       pagination={isPaginated ? { pageSize: 10 } : false}
-      scroll={{ x: 800 }}
+      scroll={{ x: 950 }}
     />
   );
 }
