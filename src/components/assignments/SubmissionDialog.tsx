@@ -34,7 +34,7 @@ export default function SubmissionDialog({
     setLoading(true);
 
     try {
-      submitAssignment(assignmentId, currentUser.id);
+      submitAssignment(assignmentId);
 
       message.success("Assignment submitted successfully!");
 
