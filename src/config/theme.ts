@@ -3,6 +3,12 @@ import { type ThemeConfig } from "antd";
 export const appTheme: ThemeConfig = {
   token: {
     colorPrimary: "#8965D5",
+    colorPrimaryHover: "#7450C0",
+    colorPrimaryActive: "#6341AD",
+    colorLink: "#8965D5",
+    colorLinkHover: "#7450C0",
+    colorInfo: "#8965D5",
+
     colorSuccess: "#43A987",
     colorWarning: "#E6A23C",
     colorError: "#E46B79",
@@ -21,9 +27,11 @@ export const appTheme: ThemeConfig = {
 
   components: {
     Button: {
-      borderRadius: 9,
-      fontWeight: 600,
+      colorPrimary: "#8965D5",
+      colorPrimaryHover: "#7450C0",
+      colorPrimaryActive: "#6341AD",
       primaryShadow: "none",
+      fontWeight: 600,
     },
 
     Card: {
